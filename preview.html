@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AR ยิงธนูพิชิตประวัติศาสตร์อาณาจักรอยุธยา</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;font-family:'Mitr',sans-serif;color:#fff}
+#video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#10233b}
+#three{position:fixed;inset:0;z-index:2;pointer-events:none}
+#zones{position:fixed;inset:0;z-index:3;pointer-events:none}
+.zone-left{position:absolute;left:0;top:0;width:25%;height:100%;border-right:2px dashed rgba(255,220,90,.6);background:linear-gradient(90deg,rgba(15,80,140,.16),rgba(15,80,140,.05))}
+.zone-player{position:absolute;left:50%;top:0;width:50%;height:100%;border-left:2px dashed rgba(70,230,255,.45);background:linear-gradient(90deg,rgba(0,180,255,.035),rgba(0,180,255,.10))}
+#startScreen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:25px;background:radial-gradient(circle at 50% 25%,rgba(0,180,255,.2),rgba(3,12,28,.96) 60%)}
+.panel{width:min(900px,94vw);max-height:92vh;overflow:auto;padding:28px 34px;border:1px solid rgba(110,225,255,.55);border-radius:28px;background:rgba(7,20,38,.88);box-shadow:0 20px 80px rgba(0,0,0,.45),inset 0 0 30px rgba(0,190,255,.08);text-align:center}
+h1{margin:0 0 10px;font-size:clamp(28px,4vw,52px);font-weight:700;color:#8cecff;text-shadow:0 0 18px rgba(50,220,255,.45)}
+.subtitle{font-size:18px;color:#e9f8ff;margin-bottom:18px}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.rule{padding:12px;border-radius:16px;background:rgba(255,255,255,.06);font-size:15px}.rule b{color:#ffe477}
+.checks{margin:18px auto;max-width:620px;text-align:left}.check{display:flex;align-items:center;gap:14px;padding:13px 16px;margin:8px 0;border-radius:15px;background:rgba(255,255,255,.055);font-size:18px}
+.icon{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#34465b;font-weight:700}.loading{border:3px solid rgba(255,255,255,.2);border-top-color:#6ceaff;border-radius:50%;width:22px;height:22px;animation:spin 1s linear infinite}
+.ok{background:#1dbd75!important;box-shadow:0 0 15px rgba(29,189,117,.35)}.bad{background:#d64d59!important}.error{color:#ff8790;min-height:25px}
+button{font-family:inherit;border:0;color:#fff;font-size:17px;font-weight:600;padding:12px 22px;border-radius:14px;background:linear-gradient(#25c77d,#14945c);box-shadow:0 6px 0 #09653e,0 10px 22px rgba(0,0,0,.25);cursor:pointer;transition:.08s;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #09653e,0 5px 12px rgba(0,0,0,.25)}
+button.secondary{background:linear-gradient(#2788c9,#176397);box-shadow:0 6px 0 #0c4166}
+button.off{background:#3b4653;box-shadow:0 6px 0 #202832}
+#startBtn{display:none;margin-top:12px;font-size:21px;padding:14px 42px}
+#gameUI{display:none;position:fixed;inset:0;z-index:10;pointer-events:none}
+#hud{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(720px,72vw);padding:10px 16px;border-radius:20px;background:rgba(4,18,36,.75);backdrop-filter:blur(8px);border:1px solid rgba(130,225,255,.35);text-align:center}
+.hudrow{display:flex;justify-content:center;gap:26px;font-size:20px}.hudrow b{color:#ffe56b}
+#message{margin-top:3px;font-size:18px;color:#bff5ff;min-height:28px}
+#sideButtons{position:absolute;right:15px;top:120px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+.toggle{min-width:135px;padding:9px 12px;font-size:14px}.toggle.on{background:linear-gradient(#24c97e,#138e59);box-shadow:0 5px 0 #09653e}.toggle.off{background:#3b4653;box-shadow:0 5px 0 #202832}
+#popup{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.8);font-size:76px;font-weight:700;opacity:0;pointer-events:none;text-shadow:0 5px 20px #000;transition:opacity .15s,transform .15s}
+#popup.show{opacity:1;transform:translate(-50%,-50%) scale(1)}#popup.good{color:#6dff9b}#popup.bad{color:#ff6b75}
+#handStatus{position:absolute;bottom:16px;left:16px;padding:9px 14px;border-radius:14px;background:rgba(4,18,36,.72);font-size:16px;border:1px solid rgba(255,255,255,.16)}
+#charge{position:absolute;display:none;width:22px;height:190px;border:2px solid rgba(255,255,255,.8);border-radius:12px;background:rgba(0,0,0,.35);overflow:hidden;transform:translate(-50%,-50%);pointer-events:none}
+#chargeFill{position:absolute;left:0;bottom:0;width:100%;height:0;background:linear-gradient(#ffe66d,#ff9f43,#ff4e55);transition:height .08s}
+#chargeText{position:absolute;left:34px;top:50%;transform:translateY(-50%);font-size:16px;white-space:nowrap;text-shadow:0 2px 5px #000}
+#endScreen{display:none;position:fixed;inset:0;z-index:30;place-items:center;background:rgba(2,10,22,.92)}
+.endPanel{width:min(600px,92vw);text-align:center;padding:35px;border-radius:28px;background:linear-gradient(145deg,#102b4b,#07172b);border:1px solid #5fdfff;box-shadow:0 20px 70px #000}
+.finalScore{font-size:72px;color:#ffe56b;font-weight:700}
+#copyright{font-size:13px;color:#9bb0c0;margin-top:16px}
+@keyframes spin{to{transform:rotate(360deg)}}@media(max-width:800px){.rules{grid-template-columns:1fr}.hudrow{gap:10px;font-size:15px}#sideButtons{right:7px;top:100px}.toggle{min-width:112px;font-size:12px}.panel{padding:20px}.finalScore{font-size:55px}}
+</style>
+</head>
+<body>
+<video id="video" autoplay muted playsinline></video>
+<canvas id="three"></canvas>
+<div id="zones"><div class="zone-left"></div><div class="zone-player"></div></div>
+
+<section id="startScreen">
+<div class="panel">
+<h1>🏹 AR ยิงธนูพิชิตประวัติศาสตร์อาณาจักรอยุธยา</h1>
+<div class="subtitle">เกมเรียนรู้ประวัติศาสตร์แบบ AR • ยิงคำศัพท์เป้าหมายให้ถูกต้อง</div>
+<div class="rules">
+<div class="rule">👈 <b>มือซ้าย</b><br>ถือและควบคุมคันธนู</div>
+<div class="rule">👉 <b>มือขวา</b><br>กำมือเพื่อดึง • แบมือเพื่อยิง</div>
+<div class="rule">🎯 <b>เป้าหมาย</b><br>ยิงคำศัพท์ประวัติศาสตร์ที่กำหนด</div>
+</div>
+<div class="checks">
+<div class="check"><span id="cameraIcon" class="icon">…</span><span>เปิดกล้อง</span><span id="cameraLoad" class="loading" style="margin-left:auto"></span></div>
+<div class="check"><span id="aiIcon" class="icon">…</span><span>โหลด AI Track มือ</span><span id="aiLoad" class="loading" style="margin-left:auto"></span></div>
+</div>
+<div id="setupError" class="error"></div>
+<button id="checkBtn" class="secondary">🔎 ตรวจสอบกล้องและโหลด AI Track</button>
+<button id="startBtn">🚀 เริ่มเกม</button>
+<div id="copyright">ต้องอนุญาตการใช้กล้อง และควรเปิดผ่าน HTTPS หรือ localhost เพื่อให้เบราว์เซอร์อนุญาตกล้อง</div>
+</div>
+</section>
+
+<section id="gameUI">
+<div id="hud"><div class="hudrow"><span>⭐ คะแนน <b id="score">0</b></span><span>⏱ เวลา <b id="time">0</b></span><span>📚 ข้อ <b id="qnum">0/15</b></span></div><div id="message">เตรียมพร้อม…</div></div>
+<div id="sideButtons">
+<button class="toggle on" id="swapBtn">🔄 สลับมือ: เปิด</button>
+<button class="toggle on" id="pointsBtn">✋ จุดมือ: เปิด</button>
+<button class="toggle on" id="soundBtn">🔊 เสียง: เปิด</button>
+<button class="toggle secondary" id="restartBtn">↻ เริ่มใหม่</button>
+</div>
+<div id="charge"><div id="chargeFill"></div><div id="chargeText">0%</div></div>
+<div id="handStatus">มือซ้าย: — • มือขวา: —</div><div id="popup"></div>
+</section>
+
+<section id="endScreen"><div class="endPanel">
+<div style="font-size:28px">🏆 จบภารกิจอยุธยา!</div>
+<div style="font-size:20px;margin-top:10px">คะแนนรวม</div><div class="finalScore" id="finalScore">0</div>
+<div id="finalMessage" style="font-size:18px;margin:8px 0 22px"></div><button id="endRestart">🎮 เล่นอีกครั้ง</button>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script>
+/* =========================================================
+   CONFIG
+========================================================= */
+const CFG={
+ QUESTIONS:15,LEFT_ZONE:.25,PLAYER_START:.50,GRAVITY:2.2,FALL_SPEED:.055,
+ DRAW_DEAD:.055,MIN_POWER:.16,MAX_DRAW:.28,HAND_LOST_MS:300,FADE_MS:1000,
+ FRUIT_R:.055,ARROW_SPEED_MIN:1.0,ARROW_SPEED_MAX:3.9
+};
+
+/* เป้าหมาย 15 ข้อ: ใช้เฉพาะชื่อคำศัพท์บนผลไม้ ไม่แสดงประเภท/คำเฉลย */
+const TARGETS=[
+ "กรุงศรีอยุธยา","พระมหากษัตริย์","สมเด็จพระรามาธิบดีที่ 1","สมเด็จพระบรมไตรโลกนาถ","จตุสดมภ์",
+ "ศักดินา","ขุนนาง","ไพร่","ทาส","กรมเวียง","กรมวัง","กรมคลัง","กรมนา","การเกษตร","การค้าขาย"
+];
+const DECOYS=[
+ "บ้าน","โรงเรียน","หนังสือ","โต๊ะ","ดินสอ","รถ","ต้นไม้","เก้าอี้","โทรศัพท์","กระเป๋า",
+ "รองเท้า","จักรยาน","ลูกบอล","แก้วน้ำ","นาฬิกา","พัดลม","คอมพิวเตอร์","โทรทัศน์","ช้อน","จาน"
+];
+
+/* =========================================================
+   DOM
+========================================================= */
+const $=id=>document.getElementById(id);
+const video=$("video"),canvas=$("three");
+const startScreen=$("startScreen"),gameUI=$("gameUI"),endScreen=$("endScreen");
+
+/* =========================================================
+   GAME STATE
+========================================================= */
+let game={running:false,score:0,q:0,start:0,pausedForTransition:false};
+let fruits=[],arrows=[],targetFruit=null;
+let swapHands=false,showPoints=true,soundOn=true;
+let leftHand=null,rightHand=null,lastRightSeen=0,lastGesture="none";
+let drawing=false,charge=0,lastCharge=0,lastPullPoint=null;
+let popupTimer=null,setupReady={camera:false,ai:false};
+let fruitSeq=0,transitionTimer=null;
+
+/* =========================================================
+   SOUND - Web Audio API only
+========================================================= */
+let audioCtx=null;
+function ensureAudio(){
+ if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+ if(audioCtx.state==="suspended")audioCtx.resume();
+}
+function tone(freq=440,dur=.09,type="sine",gain=.06,endFreq=null){
+ if(!soundOn)return;
+ ensureAudio();
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+ if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(40,endFreq),audioCtx.currentTime+dur);
+ g.gain.setValueAtTime(gain,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);
+ o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur+.02);
+}
+function noise(dur=.08,gain=.04){
+ if(!soundOn)return;ensureAudio();
+ const b=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ const s=audioCtx.createBufferSource(),g=audioCtx.createGain();
+ s.buffer=b;g.gain.value=gain;s.connect(g).connect(audioCtx.destination);s.start();
+}
+const SFX={
+ click(){tone(520,.06,"square",.035,680)},
+ toggle(){tone(330,.07,"triangle",.04,500)},
+ cameraStart(){tone(250,.08,"sine",.03,350)},
+ cameraReady(){tone(500,.1,"sine",.05,900)},
+ aiReady(){tone(700,.1,"sine",.04,1100)},
+ ready(){tone(500,.12,"triangle",.05,800);setTimeout(()=>tone(800,.18,"triangle",.05,1200),70)},
+ start(){tone(330,.1,"square",.04,500);setTimeout(()=>tone(660,.2,"square",.04,1000),90)},
+ draw(){tone(180,.12,"sawtooth",.035,230)},
+ charge(p){tone(180+p*520,.045,"sine",.012,220+p*650)},
+ release(){noise(.1,.025);tone(280,.12,"triangle",.04,100)},
+ weak(){tone(100,.18,"sawtooth",.045,65)},
+ good(){tone(600,.12,"triangle",.05,950);setTimeout(()=>tone(900,.18,"sine",.04,1300),90)},
+ bad(){tone(180,.18,"sawtooth",.05,90)},
+ miss(){tone(120,.22,"sawtooth",.045,70)},
+ stick(){tone(300,.08,"square",.04,170)},
+ next(){tone(700,.08,"sine",.04,850)},
+ end(){tone(500,.15,"triangle",.05,700);setTimeout(()=>tone(700,.25,"triangle",.05,1100),150)}
+};
+
+/* =========================================================
+   THREE SETUP
+========================================================= */
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0,0);
+const scene=new THREE.Scene();
+const camera3=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);
+camera3.position.z=5;
+scene.add(new THREE.AmbientLight(0xffffff,2));
+
+function posToWorld(x,y,z=0){return new THREE.Vector3(x*2-1,1-y*2,z)}
+function worldToScreen(v){return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}}
+function resize(){renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}
+addEventListener("resize",resize);
+
+/* =========================================================
+   3D BOW
+========================================================= */
+const bow=new THREE.Group();scene.add(bow);
+const wood=new THREE.MeshStandardMaterial({color:0x8a4b26,roughness:.65,metalness:.05});
+const gold=new THREE.MeshStandardMaterial({color:0xffd34d,roughness:.3,metalness:.3});
+function cyl(a,b,r,mat){
+ const dir=new THREE.Vector3().subVectors(b,a),len=dir.length();
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat);
+ m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+ bow.add(m);return m;
+}
+const bowTop=[new THREE.Vector3(0,.02,0),new THREE.Vector3(-.04,.16,0),new THREE.Vector3(-.10,.28,0),new THREE.Vector3(-.07,.39,0),new THREE.Vector3(-.02,.48,0)];
+const bowBot=bowTop.map(v=>new THREE.Vector3(v.x,-v.y,v.z));
+for(let i=0;i<4;i++){cyl(bowTop[i],bowTop[i+1],.018-i*.0005,wood);cyl(bowBot[i],bowBot[i+1],.018-i*.0005,wood)}
+const grip=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.18,12),gold);
+grip.rotation.z=Math.PI/2;grip.position.set(.01,0,.03);bow.add(grip);
+
+let stringLine=null,previewArrow=null;
+function makeString(){
+ if(stringLine)bow.remove(stringLine);
+ const p1=new THREE.Vector3(-.02,.48,.01),p2=new THREE.Vector3(-.02,-.48,.01);
+ let mid=new THREE.Vector3(-.02,0,.01);
+ if(drawing&&lastPullPoint){
+   const lp=bow.worldToLocal(lastPullPoint.clone());
+   mid.set(-.02,Math.max(-.42,Math.min(.42,lp.y)),.01);
+ }
+ stringLine=new THREE.Line(
+   new THREE.BufferGeometry().setFromPoints([p1,mid,p2]),
+   new THREE.LineBasicMaterial({color:0xeef8ff,transparent:true,opacity:.9})
+ );
+ bow.add(stringLine);
+ if(drawing){
+   if(!previewArrow){previewArrow=arrowMesh();bow.add(previewArrow)}
+   previewArrow.visible=true;previewArrow.position.set(-.18,mid.y,.03);previewArrow.rotation.z=0;
+ }else if(previewArrow)previewArrow.visible=false;
+}
+makeString();
+
+/* =========================================================
+   FRUITS + 2D LABELS
+========================================================= */
+function fruitMesh(i){
+ const g=new THREE.Group();
+ const mat=new THREE.MeshStandardMaterial({color:[0xff4f6d,0xffbd3f,0x6bd66b,0x8f6cff][i%4],roughness:.5});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(CFG.FRUIT_R,18,14),mat);
+ body.scale.set(1,.9,1);g.add(body);
+ const leaf=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),new THREE.MeshStandardMaterial({color:0x39a852}));
+ leaf.scale.set(1.8,.5,.4);leaf.position.set(.02,.052,.01);leaf.rotation.z=-.4;g.add(leaf);
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.035,7),wood);
+ stem.position.y=.075;g.add(stem);return g;
+}
+function makeLabel(text){
+ const d=document.createElement("div");d.textContent=text;
+ d.style.cssText="position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-100%);padding:5px 10px;border-radius:10px;background:rgba(4,18,36,.78);border:1px solid rgba(255,224,112,.75);font:600 18px Mitr,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 3px #000";
+ document.body.appendChild(d);return d;
+}
+function spawnQuestion(){
+ fruits.forEach(f=>{scene.remove(f.mesh);f.label.remove()});fruits=[];
+ const target=TARGETS[game.q-1];
+ const dec=shuffle(DECOYS).slice(0,2);
+ const words=shuffle([{text:target,target:true},{text:dec[0],target:false},{text:dec[1],target:false}]);
+ const lanes=shuffle([.055,.125,.195]);
+ words.forEach((w,i)=>{
+   const m=fruitMesh(i);scene.add(m);
+   const x=lanes[i],y=-.10-i*.055-Math.random()*.08;
+   m.position.copy(posToWorld(x,y));m.position.z=0;
+   const f={id:++fruitSeq,mesh:m,label:makeLabel(w.text),text:w.text,target:w.target,x,y,
+     speed:CFG.FALL_SPEED*(.88+Math.random()*.22),alive:true,hit:false,fade:0};
+   fruits.push(f);if(w.target)targetFruit=f;
+ });
+ game.pausedForTransition=false;
+ updateMessage(`ข้อ ${game.q}/15 • ยิงคำศัพท์เป้าหมายให้ถูกต้อง 🎯`);
+}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+
+/* =========================================================
+   ARROWS
+========================================================= */
+function arrowMesh(){
+ const g=new THREE.Group();
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.32,8),new THREE.MeshStandardMaterial({color:0xe8edf2,metalness:.4,roughness:.4}));
+ shaft.rotation.z=-Math.PI/2;g.add(shaft);
+ const head=new THREE.Mesh(new THREE.ConeGeometry(.022,.07,6),gold);
+ head.rotation.z=-Math.PI/2;head.position.x=-.195;g.add(head);
+ for(const s of [-1,1]){
+   const f=new THREE.Mesh(new THREE.ConeGeometry(.018,.055,3),new THREE.MeshStandardMaterial({color:0x45b9ff}));
+   f.rotation.z=s*.4;f.position.x=.17;g.add(f);
+ }
+ return g;
+}
+function setOpacity(obj,op){
+ obj.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=op}})
+}
+function fireArrow(power){
+ if(power<CFG.MIN_POWER){SFX.weak();updateMessage("ยิงไม่ออก: ดึงแรงไม่พอ ลองดึงมือขวาให้ไกลขึ้น");drawing=false;charge=0;lastCharge=0;makeString();return}
+ SFX.release();
+ const a=arrowMesh();scene.add(a);
+ const bowPos=bow.position.clone(),pull=lastPullPoint?lastPullPoint.clone():bowPos.clone();
+ const dir=new THREE.Vector3(-1,0,0);
+ dir.y=(bowPos.y-pull.y)*.15;dir.normalize();
+ const speed=CFG.ARROW_SPEED_MIN+(CFG.ARROW_SPEED_MAX-CFG.ARROW_SPEED_MIN)*power;
+ a.position.copy(bowPos);a.rotation.z=Math.atan2(dir.y,dir.x);
+ arrows.push({mesh:a,vel:dir.multiplyScalar(speed),age:0,hit:null,stuck:false,stickTime:0,power,fade:1});
+ drawing=false;charge=0;lastCharge=power;makeString();updateMessage(`ยิง! ${Math.round(power*100)}%`);
+}
+function checkHits(a){
+ for(const f of fruits){
+   if(!f.alive||f.hit)continue;
+   if(a.mesh.position.distanceTo(f.mesh.position)<.105){
+     f.hit=true;a.hit=f;
+     if(f.target){
+       game.score+=10;showPopup("+10","good");SFX.good();
+       updateMessage("+10 ถูกต้อง! ลูกธนูพาเป้าหมายไปยังขอบจอ");
+     }else{
+       game.score=Math.max(0,game.score-5);showPopup("-5","bad");SFX.bad();
+       updateMessage("-5 คำหลอก");
+       f.alive=false;scene.remove(f.mesh);f.label.remove();
+       a.hit=null;a.stuck=false;return true;
+     }
+     return true;
+   }
+ }
+ return false;
+}
+
+/* =========================================================
+   HAND TRACKING
+========================================================= */
+let hands=null,cameraMP=null,aiFirstFrameResolve=null;
+function dist2(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function center(lm){return{x:(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5,y:(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5}}
+function gesture(lm){
+ const wrist=lm[0],tips=[8,12,16,20],pips=[6,10,14,18];let score=0;
+ for(let i=0;i<4;i++)if(dist2(lm[tips[i]],wrist)>dist2(lm[pips[i]],wrist)*1.12)score++;
+ if(score<=1)return"กำมือ";if(score>=3)return"แบมือ";return"กึ่งแบ";
+}
+function onHands(res){
+ if(aiFirstFrameResolve){aiFirstFrameResolve();aiFirstFrameResolve=null}
+ leftHand=null;rightHand=null;
+ const multi=res.multiHandLandmarks||[],labels=res.multiHandedness||[];
+ for(let i=0;i<multi.length;i++){
+   const c=center(multi[i]);let side=(labels[i]?.label==="Left")?"left":"right";
+   if(swapHands)side=side==="left"?"right":"left";
+   if(side==="left")leftHand={lm:multi[i],c};else rightHand={lm:multi[i],c};
+ }
+ if(showPoints)handPointLayer();else clearPointLayer();
+ updateHandUI();
+ if(!game.running)return;
+ if(leftHand)moveBow(leftHand.c);
+ handleRightGesture();
+}
+const pcanvas=document.createElement("canvas"),pctx=pcanvas.getContext("2d");
+pcanvas.style.cssText="position:fixed;inset:0;z-index:4;pointer-events:none";document.body.appendChild(pcanvas);
+function handPointLayer(){
+ pcanvas.width=innerWidth;pcanvas.height=innerHeight;pctx.clearRect(0,0,pcanvas.width,pcanvas.height);
+ for(const h of [leftHand,rightHand])if(h){
+   pctx.fillStyle=h===leftHand?"#4ee9ff":"#ffdc63";
+   for(const p of h.lm){pctx.beginPath();pctx.arc((1-p.x)*innerWidth,p.y*innerHeight,4,0,Math.PI*2);pctx.fill()}
+ }
+}
+function clearPointLayer(){pctx.clearRect(0,0,pcanvas.width,pcanvas.height)}
+function moveBow(c){
+ /* มือซ้ายที่ออกนอกครึ่งขวาจะถูกล็อกไว้ที่เขตผู้เล่น */
+ const x=Math.max(CFG.PLAYER_START+.08,1-c.x);
+ const y=Math.max(.25,Math.min(.78,c.y));
+ bow.position.copy(posToWorld(x,y));bow.position.z=.3;
+ makeString();
+}
+function handleRightGesture(){
+ if(!rightHand){
+   /* Track หลุดชั่วคราวไม่ยกเลิกการดึงทันที: คงสถานะไว้ 0.3 วินาที */
+   if(drawing&&performance.now()-lastRightSeen<CFG.HAND_LOST_MS)return;
+   return;
+ }
+ lastRightSeen=performance.now();
+ const g=gesture(rightHand.lm);lastGesture=g;
+ if(g==="กำมือ"&&!drawing){
+   const rh=posToWorld(1-rightHand.c.x,rightHand.c.y);
+   if(bow.position.distanceTo(rh)<.85){
+     drawing=true;lastPullPoint=rh.clone();SFX.draw();
+     updateMessage("เริ่มดึงธนู • ลากมือขวาเข้าหาตัวเพื่อเพิ่มแรง");
+   }
+ }
+ if(drawing){
+   /* ถ้ากำลังดึงแล้วพบแบมือ ให้ยิงทันที แม้เฟรมก่อนหน้าเป็นกึ่งแบ */
+   if(g==="แบมือ"){fireArrow(Math.max(lastCharge,charge));return}
+   const rh=posToWorld(1-rightHand.c.x,rightHand.c.y);lastPullPoint=rh.clone();
+   const base=bow.position.clone();
+   let dx=Math.max(0,Math.min(CFG.MAX_DRAW,rh.x-base.x));
+   let raw=(dx-CFG.DRAW_DEAD)/(CFG.MAX_DRAW-CFG.DRAW_DEAD);
+   raw=Math.max(0,Math.min(1,raw));
+   charge=charge*.82+raw*.18;lastCharge=charge;SFX.charge(charge);makeString();
+ }
+}
+function updateHandUI(){
+ const l=leftHand?"เจอ":"ไม่เจอ";let r="ไม่เจอ";
+ if(rightHand)r=gesture(rightHand.lm);
+ $("handStatus").textContent=`มือซ้าย: ${l} • มือขวา: ${r}`;
+}
+
+/* =========================================================
+   UI / SYSTEM CHECK
+========================================================= */
+function updateMessage(t){$("message").textContent=t}
+function showPopup(text,kind){
+ const p=$("popup");p.textContent=text;p.className="show "+kind;
+ clearTimeout(popupTimer);popupTimer=setTimeout(()=>p.className="",1000);
+}
+function updateCharge(){
+ const c=$("charge");
+ if(!drawing){c.style.display="none";return}
+ c.style.display="block";
+ const s=worldToScreen(bow.position);
+ c.style.left=(s.x-70)+"px";c.style.top=s.y+"px";
+ $("chargeFill").style.height=(charge*100)+"%";
+ $("chargeText").textContent=Math.round(charge*100)+"%";
+}
+function setCheck(which,ok){
+ const icon=$(which==="camera"?"cameraIcon":"aiIcon");
+ const load=$(which==="camera"?"cameraLoad":"aiLoad");
+ icon.textContent=ok?"✓":"…";icon.classList.toggle("ok",ok);
+ load.style.display=ok?"none":"block";setupReady[which]=ok;
+}
+async function setup(){
+ ensureAudio();SFX.cameraStart();$("setupError").textContent="";
+ setCheck("camera",false);setCheck("ai",false);
+ try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera API unavailable");
+   const stream=await navigator.mediaDevices.getUserMedia({
+     video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false
+   });
+   video.srcObject=stream;await video.play();setCheck("camera",true);SFX.cameraReady();
+   await loadHands();setCheck("ai",true);SFX.aiReady();SFX.ready();
+   $("checkBtn").style.display="none";$("startBtn").style.display="inline-block";
+ }catch(e){
+   console.error(e);
+   $("setupError").textContent="ไม่สามารถเปิดกล้องหรือโหลด AI Track ได้ กรุณาอนุญาตกล้อง แล้วกดตรวจสอบอีกครั้ง";
+   setCheck("camera",false);setCheck("ai",false);
+ }
+}
+async function loadHands(){
+ hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+ hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.62,minTrackingConfidence:.58});
+ hands.onResults(onHands);
+ await new Promise(resolve=>{
+   aiFirstFrameResolve=resolve;
+   cameraMP=new Camera(video,{
+     onFrame:async()=>{if(hands)await hands.send({image:video})},
+     width:1280,height:720
+   });
+   cameraMP.start();
+   setTimeout(()=>{if(aiFirstFrameResolve){aiFirstFrameResolve=null;resolve()}},5000);
+ });
+}
+
+/* =========================================================
+   GAME CONTROL
+========================================================= */
+function startGame(){
+ ensureAudio();SFX.start();startScreen.style.display="none";endScreen.style.display="none";gameUI.style.display="block";
+ game.running=true;game.score=0;game.q=1;game.start=performance.now();game.pausedForTransition=false;
+ drawing=false;charge=0;lastCharge=0;fruits=[];arrows=[];
+ $("score").textContent=0;$("time").textContent=0;$("qnum").textContent="1/15";
+ spawnQuestion();updateMessage("ข้อ 1/15 • รอมือซ้ายถือคันธนู แล้วใช้มือขวาดึง");
+}
+function nextQuestion(){
+ if(game.q>=CFG.QUESTIONS){finishGame();return}
+ game.q++;$("qnum").textContent=game.q+"/15";SFX.next();spawnQuestion();
+}
+function finishGame(){
+ game.running=false;SFX.end();
+ $("finalScore").textContent=game.score;
+ $("finalMessage").textContent=game.score>=120?"ยอดเยี่ยม! นักประวัติศาสตร์รุ่นเยาว์ 🏆":game.score>=80?"เก่งมาก! ลองทบทวนคำที่พลาดอีกนิด":"ทำได้ดี! ลองเล่นอีกครั้งเพื่อเพิ่มคะแนน";
+ gameUI.style.display="none";endScreen.style.display="grid";
+}
+function resetToStart(){
+ game.running=false;clearTimeout(transitionTimer);
+ fruits.forEach(f=>{scene.remove(f.mesh);f.label.remove()});fruits=[];
+ arrows.forEach(a=>scene.remove(a.mesh));arrows=[];
+ endScreen.style.display="none";gameUI.style.display="none";startScreen.style.display="flex";
+ $("checkBtn").style.display=setupReady.camera&&setupReady.ai?"none":"inline-block";
+ $("startBtn").style.display=setupReady.camera&&setupReady.ai?"inline-block":"none";
+ SFX.click();
+}
+$("checkBtn").onclick=setup;
+$("startBtn").onclick=startGame;
+$("swapBtn").onclick=()=>{
+ swapHands=!swapHands;$("swapBtn").textContent=`🔄 สลับมือ: ${swapHands?"เปิด":"ปิด"}`;
+ $("swapBtn").classList.toggle("on",swapHands);$("swapBtn").classList.toggle("off",!swapHands);SFX.toggle();
+};
+$("pointsBtn").onclick=()=>{
+ showPoints=!showPoints;$("pointsBtn").textContent=`✋ จุดมือ: ${showPoints?"เปิด":"ปิด"}`;
+ $("pointsBtn").classList.toggle("on",showPoints);$("pointsBtn").classList.toggle("off",!showPoints);
+ if(!showPoints)clearPointLayer();SFX.toggle();
+};
+$("soundBtn").onclick=()=>{
+ soundOn=!soundOn;$("soundBtn").textContent=`🔊 เสียง: ${soundOn?"เปิด":"ปิด"}`;
+ $("soundBtn").classList.toggle("on",soundOn);$("soundBtn").classList.toggle("off",!soundOn);
+ if(soundOn)SFX.toggle();
+};
+$("restartBtn").onclick=resetToStart;$("endRestart").onclick=resetToStart;
+
+/* =========================================================
+   GAME LOOP - FALLING FRUITS + ARROW PHYSICS + FADE
+========================================================= */
+let prev=performance.now();
+function update(dt){
+ if(game.running){
+   $("time").textContent=Math.floor((performance.now()-game.start)/1000);
+   $("score").textContent=game.score;
+   fruits.forEach(f=>{
+     if(!f.alive)return;
+     if(!f.hit){
+       f.y+=f.speed*dt*60;f.mesh.position.copy(posToWorld(f.x,f.y));f.mesh.rotation.y+=.01;
+     }
+     const sp=worldToScreen(f.mesh.position);f.label.style.left=sp.x+"px";f.label.style.top=(sp.y-8)+"px";
+     if(f.y>1.08&&!f.hit){
+       f.alive=false;scene.remove(f.mesh);f.label.remove();
+       if(f.target&&!game.pausedForTransition){
+         game.score=Math.max(0,game.score-5);showPopup("-5","bad");SFX.miss();updateMessage("-5 กริยาตกพื้น!");
+         game.pausedForTransition=true;transitionTimer=setTimeout(()=>{game.pausedForTransition=false;nextQuestion()},650);
+       }
+     }
+   });
+ }
+ for(let i=arrows.length-1;i>=0;i--){
+   const a=arrows[i];a.age+=dt;
+   if(!a.stuck){
+     a.vel.y-=CFG.GRAVITY*dt;a.mesh.position.addScaledVector(a.vel,dt);
+     a.mesh.rotation.z=Math.atan2(a.vel.y,a.vel.x);
+     checkHits(a);
+     if(a.hit)a.stuck=true;
+     if(a.mesh.position.x<-.98||a.mesh.position.x>.98||a.mesh.position.y<-.98||a.mesh.position.y>.98){
+       a.stuck=true;a.stickTime=0;SFX.stick();updateMessage("ลูกธนูปักขอบจอ");
+     }
+   }else{
+     a.stickTime=(a.stickTime||0)+dt;
+     if(a.hit){
+       a.hit.mesh.position.lerp(a.mesh.position,.20);
+       a.hit.mesh.position.z=.05;
+       const sp=worldToScreen(a.hit.mesh.position);
+       a.hit.label.style.left=sp.x+"px";a.hit.label.style.top=(sp.y-8)+"px";
+     }
+     if(a.stickTime>.72){
+       const fade=Math.max(0,1-(a.stickTime-.72)/.28);
+       setOpacity(a.mesh,fade);
+       if(a.hit){setOpacity(a.hit.mesh,fade);a.hit.label.style.opacity=String(fade)}
+     }
+     if(a.stickTime>1){
+       scene.remove(a.mesh);
+       if(a.hit){
+         scene.remove(a.hit.mesh);a.hit.label.remove();a.hit.alive=false;
+         if(a.hit.target&&!game.pausedForTransition){
+           game.pausedForTransition=true;
+           transitionTimer=setTimeout(()=>{game.pausedForTransition=false;nextQuestion()},150);
+         }
+       }
+       arrows.splice(i,1);
+     }
+   }
+ }
+}
+function render(){
+ renderer.render(scene,camera3);
+ requestAnimationFrame(()=>{
+   const now=performance.now(),dt=Math.min(.04,(now-prev)/1000);prev=now;
+   update(dt);updateCharge();render();
+ });
+}
+render();
+</script>
+</body>
+</html>
